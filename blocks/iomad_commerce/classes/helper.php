@@ -532,10 +532,20 @@ class helper {
                 if ($item->courseid == 0) {
 			$item_unit = '';
                         if ($item->name == 'Certificate Fee') {
-                                $item_unit = '12 Delegates<br/><span style="color: #bf6600; font-size: small; width: 50px; font-weight: bold;">Note: Final Invoice will be adjusted to actual attendees</span>';
+                                $certseats = (int)($item->license_allocation ?? 0) > 0 ? (int)$item->license_allocation : 12;
+                                $item_unit = $certseats . ' Delegates<br/><span style="color: #bf6600; font-size: small; width: 50px; font-weight: bold;">Note: Final Invoice will be adjusted to actual attendees</span>';
 			}
                 } else if ($item->companyid == 28) {
-			$item_unit = '1 Class (Max 12 Delegates)';
+			$seats = 12;
+			if (!empty($licensedata->humanallocation)) {
+				$seats = (int)$licensedata->humanallocation;
+			} else if (!empty($item->invoice_reference) && !empty($item->courseid)) {
+				$licseats = $DB->get_field_sql("SELECT cl.humanallocation FROM {companylicense} cl LEFT JOIN {companylicense_courses} cu ON cu.licenseid = cl.id WHERE cl.reference = ? AND cu.courseid = ? AND cu.licenseid != 0", [$item->invoice_reference, $item->courseid]);
+				if ((int)$licseats > 0) {
+					$seats = (int)$licseats;
+				}
+			}
+			$item_unit = '1 Class (Max ' . $seats . ' Delegates)';
 		}
                 //End Customisation
                 $cancelledbadge = in_array((int)$item->id, $cancelledids)
